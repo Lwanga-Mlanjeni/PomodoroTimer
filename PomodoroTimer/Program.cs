@@ -6,32 +6,46 @@ internal class Program
 {
     private static async Task Main(string[] args)
     {
-        using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(1000)); 
-        using CancellationTokenSource cancellationTokenSource = new();
-
         TimeSpan targetTime = TimeSpan.FromMinutes(1);
+        long     startTime  = Stopwatch.GetTimestamp();
 
-        long startTime = Stopwatch.GetTimestamp();
-
-        while (await timer.WaitForNextTickAsync(cancellationTokenSource.Token))
+        using (CancellationTokenSource cancellationTokenSource = new())
+        using (PeriodicTimer timer = new(TimeSpan.FromMilliseconds(1000)))
         {
-            TimeSpan elapsed = Stopwatch.GetElapsedTime(startTime);
-
-            TimeSpan timeLeft = targetTime - elapsed;
-
-            if (timeLeft <= TimeSpan.Zero)
+            try
             {
-                Console.Write($"\rTime left: {timeLeft:mm\\:ss} \n");
-                Console.WriteLine("Time's up!!");
+                Console.CancelKeyPress += (sender, e) => 
+                {
+                    e.Cancel = true;
+                    cancellationTokenSource.Cancel();
+                };
 
-                break;
+                while (await timer.WaitForNextTickAsync(cancellationTokenSource.Token))
+                {
+                    TimeSpan elapsed = Stopwatch.GetElapsedTime(startTime);
+
+                    TimeSpan timeLeft = targetTime - elapsed;
+
+                    if (timeLeft <= TimeSpan.Zero)
+                    {
+                        Console.Write($"\rTime left: {timeLeft:mm\\:ss} \n");
+                        Console.WriteLine("Time's up!!");
+
+                        break;
+                    }
+                    else
+                    {
+                        Console.Write($"\rTime left: {timeLeft:mm\\:ss}");
+                    }
+                }
             }
-            else
+            catch (OperationCanceledException)
             {
-                Console.Write($"\rTime left: {timeLeft:mm\\:ss}");
+                Console.WriteLine("\rTimer Cancelled. Stopping...");
             }
         }
 
+        Console.WriteLine("Press Any Key to Exit...");
         Console.ReadKey();
     }
 }
