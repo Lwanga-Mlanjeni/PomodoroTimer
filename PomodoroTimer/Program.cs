@@ -81,7 +81,7 @@ internal class Program
             linkedCancellationToken.Cancel();
         };
 
-        TimeSpan workTime = TimeSpan.FromSeconds(timeMinutes);
+        TimeSpan workTime = TimeSpan.FromMinutes(timeMinutes);
         long startTime = Stopwatch.GetTimestamp();
 
         Console.Clear();
