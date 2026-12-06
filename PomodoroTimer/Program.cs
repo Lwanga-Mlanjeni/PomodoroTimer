@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿/// TODO:: Add paremeters for pomodoro split.
+
+using System.Diagnostics;
 
 namespace PomodoroTimer;
 
@@ -10,51 +12,77 @@ internal class Program
 
         string? userInput = Console.ReadLine();
 
-        if (userInput is not null) 
+        if (userInput is not null)
         {
             string[] userSplitInput = userInput.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
-            if (userSplitInput.Length == 2 && 
-                int.TryParse(userSplitInput[0], out int workTime) &&
-                int.TryParse(userSplitInput[1], out int breakTime))
+            if (
+                userSplitInput.Length == 2
+                && int.TryParse(userSplitInput[0], out int workTime)
+                && int.TryParse(userSplitInput[1], out int breakTime)
+            )
             {
                 Console.WriteLine("worked");
-                
-                await StartCountdownAsync(workTime, "<< WORK MODE!! >>");
 
-                await StartCountdownAsync(10, "Starting break in...");
+                using CancellationTokenSource cancellationTokenSource = new();
 
-                await StartCountdownAsync(breakTime, "<< BREAK TIME!! >>");
+                await StartCountdownAsync(
+                    workTime,
+                    "<< WORK MODE!! >>",
+                    cancellationTokenSource.Token
+                );
+
+                await StartCountdownAsync(
+                    10,
+                    "Starting break in...",
+                    cancellationTokenSource.Token
+                );
+
+                await StartCountdownAsync(
+                    breakTime,
+                    "<< BREAK TIME!! >>",
+                    cancellationTokenSource.Token
+                );
             }
             else
             {
-                Console.WriteLine("Time conversion failed. Enter a split using format <work-time/break-time>, in minutes.");
+                Console.WriteLine(
+                    "Time conversion failed. Enter a split using format <work-time/break-time>, in minutes."
+                );
             }
         }
-        
+
         Console.WriteLine("Press Any Key to Exit...");
         Console.ReadKey();
     }
 
-    private static async Task StartCountdownAsync(int timeMinutes, string message)
+    private static async Task StartCountdownAsync(int timeMinutes, string message, CancellationToken cancellationToken)
     {
-        TimeSpan workTime = TimeSpan.FromSeconds(timeMinutes);
-        long  startTime  = Stopwatch.GetTimestamp();
+        using CancellationTokenSource linkedCancellationToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-        using (CancellationTokenSource cancellationTokenSource = new())
+        // apparently Console.CancelKeyPress is a global, persistent event that cannot be overidden,
+        // calling Cancel() on token fires for the first instance we subscribed it to, that's why we get an objectDiposedException.
+        // struggled with this shit for 3 days btw, for fucks sake.
+        
+        // just add a finally{} to unsubscibe the current token instance.
+        ConsoleCancelEventHandler cancelHandler = (sender, e) =>
+        {
+            e.Cancel = true;
+            linkedCancellationToken.Cancel();
+        };
+
+        TimeSpan workTime = TimeSpan.FromSeconds(timeMinutes);
+        long startTime = Stopwatch.GetTimestamp();
+
         using (PeriodicTimer timer = new(TimeSpan.FromMilliseconds(1000)))
         {
             try
             {
-                Console.CancelKeyPress += (sender, e) => 
-                {
-                    e.Cancel = true;
-                    cancellationTokenSource.Cancel();
-                };
+
+                Console.CancelKeyPress += cancelHandler;
 
                 Console.WriteLine(message);
-
-                while (await timer.WaitForNextTickAsync(cancellationTokenSource.Token))
+                while (await timer.WaitForNextTickAsync(linkedCancellationToken.Token))
                 {
                     TimeSpan elapsed = Stopwatch.GetElapsedTime(startTime);
 
@@ -75,6 +103,10 @@ internal class Program
             catch (OperationCanceledException)
             {
                 Console.WriteLine("\rTimer Cancelled. Stopping...");
+            }
+            finally
+            {
+                Console.CancelKeyPress -= cancelHandler;
             }
         }
     }
