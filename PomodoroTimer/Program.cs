@@ -1,4 +1,8 @@
-﻿/// TODO:: Add paremeters for pomodoro split.
+﻿// LEARN! NO AI!!
+
+/// TODO:: Add pomodoro rounds, repeat the timer.
+
+// Split userInput should be in the format <workTime>/<breakTime>
 
 using System.Diagnostics;
 
@@ -8,11 +12,17 @@ internal class Program
 {
     private static async Task Main(string[] args)
     {
-        Console.Write("Enter time split (work/break): ");
+        string? userInput;
 
-        string? userInput = Console.ReadLine();
+        // Ask if no arguments provided
+        if (args.Length < 1)
+        {
+            Console.Write("Enter time split (work/break): ");
+            userInput = Console.ReadLine();
+        }
+        else { userInput = args[0]; }
 
-        if (userInput is not null)
+        if (!String.IsNullOrEmpty(userInput))
         {
             string[] userSplitInput = userInput.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
@@ -73,6 +83,8 @@ internal class Program
 
         TimeSpan workTime = TimeSpan.FromSeconds(timeMinutes);
         long startTime = Stopwatch.GetTimestamp();
+
+        Console.Clear();
 
         using (PeriodicTimer timer = new(TimeSpan.FromMilliseconds(1000)))
         {
