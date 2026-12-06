@@ -1,0 +1,5 @@
+-- Standalone single .exe: Bundles your code and the .NET runtime into one file so it runs on any Windows PC without requiring .NET to be installed:
+    dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+
+-- Lightweight single .exe (Smaller file size): Bundles only your code into one .exe, requiring the target PC to already have the matching .NET runtime installed:
+    dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true
