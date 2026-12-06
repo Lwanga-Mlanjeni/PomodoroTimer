@@ -43,7 +43,7 @@ internal class Program
                 );
 
                 await StartCountdownAsync(
-                    10,
+                    1,
                     "Starting break in...",
                     cancellationTokenSource.Token
                 );
